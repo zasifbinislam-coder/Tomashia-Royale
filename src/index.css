@@ -1,0 +1,69 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-cream text-charcoal-800 font-sans;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+
+  h1, h2, h3, h4, h5 {
+    @apply font-display text-charcoal-900;
+  }
+
+  /* Quiet selection styling so it doesn't clash with the warm palette */
+  ::selection {
+    background-color: #D4AF3733;
+    color: #0A0E1F;
+  }
+
+  /* Bengali matras (ি, ী, ো, ৌ) and conjunct ascenders sit above the
+     cap height, so the tight `leading-[0.95]` / `leading-[1.05]` we use
+     for Latin display headings clips them at the top. When the page is
+     in Bengali, give every display heading a more generous line-height.
+
+     The `html[lang="bn"]` selector has higher specificity than Tailwind's
+     `leading-[…]` utility classes, so this overrides them automatically
+     wherever it applies. */
+  html[lang="bn"] h1,
+  html[lang="bn"] h2,
+  html[lang="bn"] h3 {
+    line-height: 1.25;
+  }
+}
+
+@layer components {
+  /* Thin uppercase eyebrow used above section headings */
+  .eyebrow {
+    @apply font-sans text-[11px] uppercase tracking-royale text-brass-500;
+  }
+
+  /* The brand wordmark — also used in the navbar */
+  .wordmark {
+    @apply font-display text-xl tracking-wide;
+  }
+
+  /* A hairline divider used as a visual accent under headings */
+  .rule {
+    @apply inline-block h-px w-12 bg-brass-400 align-middle;
+  }
+}
+
+/* Subtle grain overlay class — applied to large image blocks
+   to give them a tactile, photographic feel. */
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+}
