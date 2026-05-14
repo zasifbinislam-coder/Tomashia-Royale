@@ -326,8 +326,9 @@ function MobileDrawer({ open, onClose, navLinks }) {
             {/* Language toggle row */}
             <div className="flex items-center justify-between border-b border-charcoal-900/10 px-6 py-4">
               <span className="text-[11px] uppercase tracking-royale text-taupe-500">
-                {/* eslint-disable-next-line */}
-                {t('nav.menu')} · Language
+                {/* The two language labels themselves stay readable in either
+                    mode (EN · বাং) so the label here can stay neutral. */}
+                EN · বাং
               </span>
               <LanguageToggle />
             </div>

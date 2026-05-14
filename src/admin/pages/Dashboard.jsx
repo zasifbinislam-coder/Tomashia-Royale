@@ -96,7 +96,7 @@ export default function Dashboard() {
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="border border-charcoal-900/10 bg-cream lg:col-span-2"
         >
-          <header className="flex items-center justify-between border-b border-charcoal-900/10 px-6 py-4">
+          <header className="flex items-center justify-between border-b border-charcoal-900/10 px-4 py-4 md:px-6">
             <h2 className="font-display text-lg text-charcoal-900">Recent Orders</h2>
             <Link
               to="/admin/orders"
@@ -106,44 +106,47 @@ export default function Dashboard() {
             </Link>
           </header>
 
-          <table className="w-full text-left text-sm">
-            <thead className="text-[10px] uppercase tracking-royale text-taupe-500">
-              <tr>
-                <th className="px-6 py-3 font-normal">Order</th>
-                <th className="px-6 py-3 font-normal">Customer</th>
-                <th className="hidden px-6 py-3 font-normal md:table-cell">Date</th>
-                <th className="px-6 py-3 font-normal">Status</th>
-                <th className="px-6 py-3 text-right font-normal">Total</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-charcoal-900/5">
-              {recentOrders.map((o) => (
-                <tr key={o.id} className="hover:bg-beige-50">
-                  <td className="px-6 py-4">
-                    <Link
-                      to={`/admin/orders/${o.id}`}
-                      className="font-medium text-charcoal-900 hover:text-brass-500"
-                    >
-                      {o.id}
-                    </Link>
-                  </td>
-                  <td className="px-6 py-4">
-                    <p className="text-charcoal-900">{o.customer.name}</p>
-                    <p className="text-xs text-taupe-500">{o.customer.city}</p>
-                  </td>
-                  <td className="hidden px-6 py-4 text-taupe-500 md:table-cell">
-                    {formatDate(o.createdAt)}
-                  </td>
-                  <td className="px-6 py-4">
-                    <StatusPill status={o.status} />
-                  </td>
-                  <td className="px-6 py-4 text-right font-medium text-charcoal-900">
-                    {tBDT(o.total)}
-                  </td>
+          {/* overflow-x-auto so the table doesn't break the card on phones */}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="text-[10px] uppercase tracking-royale text-taupe-500">
+                <tr>
+                  <th className="px-4 py-3 font-normal md:px-6">Order</th>
+                  <th className="px-4 py-3 font-normal md:px-6">Customer</th>
+                  <th className="hidden px-4 py-3 font-normal md:table-cell md:px-6">Date</th>
+                  <th className="px-4 py-3 font-normal md:px-6">Status</th>
+                  <th className="px-4 py-3 text-right font-normal md:px-6">Total</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-charcoal-900/5">
+                {recentOrders.map((o) => (
+                  <tr key={o.id} className="hover:bg-beige-50">
+                    <td className="px-4 py-4 md:px-6">
+                      <Link
+                        to={`/admin/orders/${o.id}`}
+                        className="font-medium text-charcoal-900 hover:text-brass-500"
+                      >
+                        {o.id}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-4 md:px-6">
+                      <p className="text-charcoal-900">{o.customer.name}</p>
+                      <p className="text-xs text-taupe-500">{o.customer.city}</p>
+                    </td>
+                    <td className="hidden px-4 py-4 text-taupe-500 md:table-cell md:px-6">
+                      {formatDate(o.createdAt)}
+                    </td>
+                    <td className="px-4 py-4 md:px-6">
+                      <StatusPill status={o.status} />
+                    </td>
+                    <td className="px-4 py-4 text-right font-medium text-charcoal-900 md:px-6">
+                      {tBDT(o.total)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </motion.section>
 
         {/* Top products */}
