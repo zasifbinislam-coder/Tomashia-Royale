@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
 import ScrollToTop from './components/ScrollToTop.jsx';
+import WhatsAppButton from './components/WhatsAppButton.jsx';
 
 // Storefront pages
 import Home from './pages/Home.jsx';
@@ -80,6 +81,7 @@ function Storefront() {
         </AnimatePresence>
       </main>
       <Footer />
+      <WhatsAppButton />
     </div>
   );
 }

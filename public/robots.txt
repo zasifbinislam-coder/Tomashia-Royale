@@ -1,0 +1,6 @@
+User-Agent: *
+Allow: /
+Disallow: /admin
+
+Host: https://tomashia-royale.vercel.app
+Sitemap: https://tomashia-royale.vercel.app/sitemap.xml
