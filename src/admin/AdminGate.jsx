@@ -1,49 +1,111 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Lock, KeyRound } from 'lucide-react';
+import { Lock, KeyRound, Loader2 } from 'lucide-react';
 import Button from '../components/Button.jsx';
 
 /**
- * AdminGate — soft passcode protection for the admin area.
+ * AdminGate — server-backed admin login.
  *
- * Front-end only. This is NOT real security — anyone with the bundle can
- * read the passcode. Treat it as a polite "do not enter" sign, not a door.
- * Replace with a real backend-issued session once the API exists.
+ * Authenticates against /api/admin/login (Vercel serverless function),
+ * which compares the submitted password against a bcrypt hash in the
+ * ADMIN_PASSWORD_HASH env var and issues a signed JWT cookie on
+ * success. Session state lives in the HTTP-only cookie, not in
+ * localStorage — clients can't fake it.
  *
- * Default passcode: "royale"  (also accepts the legacy "admin" for convenience)
- * Auth survives reload via sessionStorage; cleared on tab close.
+ * The old `royale` / `admin` client-side passcodes are gone; this
+ * module is no longer the trust boundary.
  */
-const SESSION_KEY = 'trf.admin.session';
-const VALID_PASSCODES = ['royale', 'admin'];
 
-export function isAuthed() {
+let sessionAuthed = null; // module-level cache so we don't re-fetch /me on every render
+
+/**
+ * Async — resolves to true if the trf_admin cookie is valid, false
+ * otherwise. Hits /api/admin/me, which returns 200 only when the JWT
+ * verifies. Memoised within a tab so navigation doesn't spam the API.
+ */
+export async function checkAuthed() {
+  if (sessionAuthed !== null) return sessionAuthed;
   try {
-    return sessionStorage.getItem(SESSION_KEY) === '1';
+    const res = await fetch('/api/admin/me', { credentials: 'include' });
+    sessionAuthed = res.ok;
   } catch {
-    return false;
+    sessionAuthed = false;
   }
+  return sessionAuthed;
 }
 
-export function signOut() {
+/** Invalidates the cached "authed" answer; the next checkAuthed() refetches. */
+export function invalidateAuth() {
+  sessionAuthed = null;
+}
+
+/** Calls the logout endpoint and clears the cache. */
+export async function signOut() {
   try {
-    sessionStorage.removeItem(SESSION_KEY);
+    await fetch('/api/admin/logout', {
+      method: 'POST',
+      credentials: 'include',
+    });
   } catch {
-    /* ignore */
+    /* network errors don't matter — the cookie is HTTP-only and will
+       expire on its own. The cache flip below is what the UI cares about. */
   }
+  invalidateAuth();
 }
 
 export default function AdminGate({ onAuthed }) {
   const [pass, setPass] = useState('');
   const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function onSubmit(e) {
+  // On mount, check if the cookie is already valid (e.g. user closed the
+  // tab and came back). If so, skip the password prompt entirely.
+  useEffect(() => {
+    let alive = true;
+    checkAuthed().then((ok) => {
+      if (alive && ok) onAuthed?.();
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function onSubmit(e) {
     e.preventDefault();
-    if (VALID_PASSCODES.includes(pass.trim().toLowerCase())) {
-      sessionStorage.setItem(SESSION_KEY, '1');
-      setError(null);
-      onAuthed?.();
-    } else {
-      setError('Wrong password. Please try again.');
+    if (submitting) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ password: pass }),
+      });
+      if (res.ok) {
+        invalidateAuth();
+        await checkAuthed();
+        onAuthed?.();
+        return;
+      }
+      let data = null;
+      try {
+        data = await res.json();
+      } catch {
+        /* ignore JSON parse error — fall through to generic message */
+      }
+      if (res.status === 503 || data?.error === 'admin_not_configured') {
+        setError(
+          'Admin login is not configured yet. Set ADMIN_PASSWORD_HASH and ADMIN_COOKIE_SECRET in Vercel env.'
+        );
+      } else {
+        setError('Wrong password. Please try again.');
+      }
+    } catch {
+      setError('Network error. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -92,7 +154,8 @@ export default function AdminGate({ onAuthed }) {
               setPass(e.target.value);
               setError(null);
             }}
-            className="w-full bg-transparent py-3 text-sm text-cream placeholder:text-cream/30 focus:outline-none"
+            disabled={submitting}
+            className="w-full bg-transparent py-3 text-sm text-cream placeholder:text-cream/30 focus:outline-none disabled:opacity-60"
             placeholder="••••••"
           />
         </div>
@@ -108,12 +171,12 @@ export default function AdminGate({ onAuthed }) {
         )}
 
         <div className="mt-10 flex flex-wrap items-center gap-4">
-          <Button type="submit" variant="light">
-            Sign In
+          <Button type="submit" variant="light" disabled={submitting}>
+            <span className="inline-flex items-center gap-2">
+              {submitting && <Loader2 size={14} className="animate-spin" />}
+              {submitting ? 'Signing in…' : 'Sign In'}
+            </span>
           </Button>
-          <p className="text-xs text-cream/40">
-            Hint: try <code className="rounded bg-cream/10 px-1.5 py-0.5">royale</code>
-          </p>
         </div>
       </motion.form>
     </section>

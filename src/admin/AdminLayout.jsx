@@ -13,7 +13,7 @@ import {
   X,
   RotateCcw,
 } from 'lucide-react';
-import AdminGate, { isAuthed, signOut } from './AdminGate.jsx';
+import AdminGate, { checkAuthed, signOut } from './AdminGate.jsx';
 import { resetStore } from './store.js';
 import { useLang } from '../i18n/LanguageContext.jsx';
 import LanguageToggle from '../components/LanguageToggle.jsx';
@@ -42,22 +42,37 @@ const NAV = [
 
 export default function AdminLayout() {
   const navigate = useNavigate();
-  const [authed, setAuthed] = useState(() => isAuthed());
+  // 'pending' while we're still asking /api/admin/me, then true/false.
+  const [authed, setAuthed] = useState('pending');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // If the session is cleared in another tab, react to it
+  // Ask the server whether the cookie is valid on every mount. The
+  // cookie is HTTP-only — we have no other way to know — so the
+  // initial render must be a loading state.
   useEffect(() => {
-    const onStorage = () => setAuthed(isAuthed());
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    let alive = true;
+    checkAuthed().then((ok) => {
+      if (alive) setAuthed(ok);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
+
+  if (authed === 'pending') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-charcoal-900 text-cream">
+        <span className="text-xs uppercase tracking-royale opacity-60">Loading…</span>
+      </div>
+    );
+  }
 
   if (!authed) {
     return <AdminGate onAuthed={() => setAuthed(true)} />;
   }
 
-  function handleSignOut() {
-    signOut();
+  async function handleSignOut() {
+    await signOut();
     setAuthed(false);
     navigate('/');
   }
