@@ -13,3 +13,5 @@ dist-ssr
 
 # Project conventions kept local — not pushed to remote
 CLAUDE.md
+.vercel
+_gen_og.py
